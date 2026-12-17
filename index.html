@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MSEQ | Mathematics Self-Efficacy Questionnaire</title>
+<style>
+:root{--ink:#253c39;--muted:#536663;--sage:#dcebe5;--purple:#675686;--paper:#fff;--border:#d9e1dd}
+*{box-sizing:border-box}body{margin:0;background:#f5f6f3;color:var(--ink);font:16px/1.55 system-ui,Arial,sans-serif}
+main{max-width:900px;margin:auto;padding:28px 18px 55px}.hero{background:linear-gradient(115deg,#dcebe5,#e9e0f2);border-radius:24px;padding:36px;position:relative;overflow:hidden}
+.hero:after{content:"";position:absolute;right:-35px;top:-65px;width:240px;height:240px;border:36px solid #ffffff55;border-radius:50%;pointer-events:none}
+.hero h1{font-size:44px;letter-spacing:3px;margin:0;line-height:1.2}.hero h2{font-size:22px;margin:8px 0;font-weight:600}.hero p{margin:0;color:var(--muted)}
+.card{background:#fff;border:1px solid var(--border);border-radius:20px;padding:28px;margin-top:20px;box-shadow:0 5px 18px #253c3908}
+h2,h3{margin:0 0 12px;line-height:1.3}.notice{background:#f1edf8;border-radius:12px;padding:16px;color:#514368}.fields{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:24px 0}label.field{display:block;font-weight:650}input[type=text]{display:block;width:100%;margin-top:8px;padding:12px;border:1px solid #b9c8c3;border-radius:10px;font:inherit}
+button{font:inherit;font-weight:650;cursor:pointer;border:0;border-radius:10px;padding:13px 22px;background:#315d51;color:#fff}button:hover{background:#244b41}button:focus-visible,input:focus-visible+span{outline:3px solid #947ebd;outline-offset:3px}button.secondary{background:#e7eee9;color:var(--ink)}button:disabled{opacity:.45;cursor:not-allowed}
+.hidden{display:none!important}.progress{height:8px;background:#e3e9e5;border-radius:10px;overflow:hidden;margin:12px 0 20px}.progress div{background:#55796b;height:100%;width:0;transition:width .2s}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;color:var(--muted);font-size:14px}.section-label{color:var(--purple);font-weight:700}.question{border:1px solid var(--border);border-radius:14px;padding:18px;margin:15px 0;min-width:0}.question legend{font-weight:650;padding:0 6px}.ratings{display:grid;grid-template-columns:repeat(11,minmax(0,1fr));gap:5px;margin:10px 0}.rating{position:relative;cursor:pointer;min-width:0}.rating input{position:absolute;opacity:0;left:0;top:0}.rating span{display:block;border:1px solid #cad6ce;border-radius:8px;text-align:center;padding:9px 1px;font-size:14px;color:var(--ink);background:#fafcfb}.rating input:checked+span{background:#655383;border-color:#655383;color:#fff;font-weight:700}
+.anchors{display:flex;justify-content:space-between;gap:10px;font-size:12px;color:var(--muted)}.anchors span:nth-child(2){text-align:center}.anchors span:last-child{text-align:right}.nav{display:flex;justify-content:space-between;gap:12px;margin-top:22px}.error{color:#a12727;font-weight:600}.caption{font-size:14px;color:var(--muted)}footer{color:var(--muted);text-align:center;font-size:13px;margin-top:25px}
+@media(max-width:620px){main{padding:14px 10px 35px}.hero,.card{padding:20px}.hero h1{font-size:36px}.hero h2{font-size:19px}.fields{grid-template-columns:1fr}.ratings{grid-template-columns:repeat(6,minmax(0,1fr))}.anchors{font-size:11px}.question{padding:12px}.nav button{padding:11px 15px}}
+</style>
+</head>
+<body>
+<main>
+<header class="hero">
+<h1>MSEQ</h1>
+<h2>Mathematics Self-Efficacy Questionnaire</h2>
+<p>Form Four Additional Mathematics</p>
+</header>
+<section id="welcome" class="card">
+<h2>Questionnaire instructions</h2>
+<p>For each task, choose the number that best represents how confident you are that you could complete it correctly now. You do not need to solve any problems. There are no right or wrong confidence ratings.</p>
+<div class="notice"><strong>Research instrument — expert review</strong><br>30 items · Approximately 10–15 minutes · Use fictional test details only.</div>
+<div class="fields">
+<label class="field">Participant code<input id="participant" type="text" placeholder="TEST003" maxlength="40"></label>
+<label class="field">Class<input id="studentClass" type="text" placeholder="Expert Review" maxlength="40"></label>
+</div>
+<p class="caption">Choose a confidence rating from 0 to 100. Please respond honestly based on your current ability.</p>
+<p id="startError" class="error" role="alert"></p>
+<button id="start">Begin questionnaire</button>
+</section>
+<section id="survey" class="card hidden">
+<div class="top"><strong id="sectionCount"></strong><span id="answered" aria-live="polite"></span></div>
+<div class="progress" role="progressbar" aria-label="Questionnaire completion" aria-valuemin="0" aria-valuemax="30" aria-valuenow="0"><div id="bar"></div></div>
+<div class="section-label" id="sectionName"></div>
+<h2 style="margin-top:8px">How confident are you that you can...</h2>
+<div id="items"></div>
+<p id="error" class="error" role="alert"></p>
+<div class="nav"><button id="back" class="secondary">Previous</button><button id="next">Next section</button></div>
+</section>
+<section id="done" class="card hidden">
+<h2 id="doneTitle">Thank you.</h2>
+<p id="doneText"></p>
+<button id="retry" class="hidden">Send response again</button>
+</section>
+<footer>MSEQ · Research instrument for expert review</footer>
+</main>
+<script>
+// Replace the empty URL only after deploying the MSEQ database.
+const ENDPOINT = "";
+const sections = [
+["Algebraic Expressions",[
+"Identify like terms in algebraic expressions.",
+"Evaluate an algebraic expression when one or more variables have negative values.",
+"Simplify expressions containing like and unlike terms.",
+"Simplify algebraic expressions involving brackets and negative signs.",
+"Simplify multi-step expressions involving several variables and powers."
+]],
+["Expansion",[
+"Expand a single bracket with a positive coefficient.",
+"Expand a single bracket with a negative coefficient.",
+"Expand the product of two linear algebraic expressions.",
+"Expand the square of a binomial.",
+"Expand and simplify an expression involving multiple products and subtraction."
+]],
+["Factorisation",[
+"Factorise an expression by taking out its highest common factor.",
+"Factorise a quadratic expression with a leading coefficient of 1.",
+"Factorise a quadratic expression with a leading coefficient greater than 1.",
+"Factorise an expression that is a difference of two squares.",
+"Factorise an expression completely using more than one factorisation method."
+]],
+["Algebraic Fractions",[
+"Simplify an algebraic fraction involving common monomial factors.",
+"Add or subtract algebraic fractions with a common denominator.",
+"Add or subtract algebraic fractions with different denominators.",
+"Simplify algebraic fractions that require factorisation before cancelling common factors.",
+"Simplify an algebraic expression involving multiple fraction operations."
+]],
+["Rearranging Formulae",[
+"Change the subject of a formula involving addition or subtraction.",
+"Change the subject of a formula involving multiplication or division.",
+"Change the subject of a formula involving brackets.",
+"Change the subject of a formula when the required variable appears in more than one term.",
+"Change the subject of a formula when the required variable appears in both the numerator and denominator."
+]],
+["Solving Algebraic Equations",[
+"Solve a linear equation requiring more than one operation.",
+"Solve a linear equation with the unknown on both sides.",
+"Solve a linear equation involving brackets.",
+"Solve a linear equation involving fractions with different denominators.",
+"Solve a rational equation while respecting restrictions on the denominator."
+]]
+];
+const $ = id => document.getElementById(id);
+let page=0, ratings=Array(30).fill(null), participant="", studentClass="", startTime=0, sending=false, lastPayload=null;
+function progress(){
+ const n=ratings.filter(r=>r!==null).length;
+ $("answered").textContent=n+" of 30 completed";
+ $("bar").style.width=(100*n/30)+"%";
+ $("bar").parentElement.setAttribute("aria-valuenow",String(n));
+}
+function render(){
+ $("sectionCount").textContent="Section "+(page+1)+" of 6";
+ $("sectionName").textContent=sections[page][0];
+ $("items").replaceChildren();
+ sections[page][1].forEach((statement,j)=>{
+  const i=page*5+j;
+  const group=document.createElement("fieldset");group.className="question";
+  const legend=document.createElement("legend");legend.textContent=(i+1)+". "+statement;group.appendChild(legend);
+  const choices=document.createElement("div");choices.className="ratings";
+  for(let value=0;value<=100;value+=10){
+   const label=document.createElement("label");label.className="rating";
+   const input=document.createElement("input");input.type="radio";input.name="q"+i;input.value=value;input.checked=ratings[i]===value;input.setAttribute("aria-label",String(value));
+   input.addEventListener("change",()=>{ratings[i]=value;progress();});
+   const span=document.createElement("span");span.textContent=value;
+   label.append(input,span);choices.appendChild(label);
+  }
+  group.appendChild(choices);
+  const anchors=document.createElement("div");anchors.className="anchors";
+  ["0 — Cannot do at all","50 — Moderately can do","100 — Highly certain I can do"].forEach(t=>{const s=document.createElement("span");s.textContent=t;anchors.appendChild(s);});
+  group.appendChild(anchors);$("items").appendChild(group);
+ });
+ $("back").disabled=page===0;
+ $("next").textContent=page===5?"Submit questionnaire":"Next section";
+ $("error").textContent=""; progress();window.scrollTo(0,0);
+}
+$("start").onclick=()=>{
+ participant=$("participant").value.trim().toUpperCase();
+ studentClass=$("studentClass").value.trim();
+ if(!/^TEST[A-Z0-9-]{1,36}$/.test(participant)||! /^[A-Za-z0-9][A-Za-z0-9 .-]{0,39}$/.test(studentClass)){
+  $("startError").textContent="Enter a fictional TEST code and a class or Expert Review.";return;
+ }
+ startTime=Date.now();$("welcome").classList.add("hidden");$("survey").classList.remove("hidden");render();
+};
+$("back").onclick=()=>{if(page>0){page--;render();}};
+$("next").onclick=()=>{
+ if(ratings.slice(page*5,page*5+5).includes(null)){$("error").textContent="Please respond to all five items in this section.";return;}
+ if(page<5){page++;render();return;}
+ if(ratings.includes(null)){$("error").textContent="Please complete every item.";return;}
+ if(!confirm("Submit your questionnaire?"))return;
+ lastPayload={participant,studentClass,ratings:ratings.slice(),duration:Math.max(0,Math.round((Date.now()-startTime)/1000))};
+ $("survey").classList.add("hidden");$("done").classList.remove("hidden");
+ if(!ENDPOINT){$("doneText").textContent="Review preview completed. No responses have been sent. The test database will be connected separately.";window.scrollTo(0,0);return;}
+ send();
+};
+function send(){
+ if(sending||!lastPayload)return;sending=true;
+ $("doneTitle").textContent="Submitting...";
+ $("doneText").textContent="Please wait for confirmation from the research database.";
+ const f=document.createElement("form");f.method="POST";f.action=ENDPOINT;f.style.display="none";
+ const x=document.createElement("input");x.type="hidden";x.name="payload";x.value=JSON.stringify(lastPayload);
+ f.appendChild(x);document.body.appendChild(f);f.submit();
+}
+</script>
+</body>
+</html>
