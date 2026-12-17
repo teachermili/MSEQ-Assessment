@@ -29,11 +29,16 @@ button{font:inherit;font-weight:650;cursor:pointer;border:0;border-radius:10px;p
 <section id="welcome" class="card">
 <h2>Questionnaire instructions</h2>
 <p>For each task, choose the number that best represents how confident you are that you could complete it correctly now. You do not need to solve any problems. There are no right or wrong confidence ratings.</p>
-<div class="notice"><strong>Research instrument — expert review</strong><br>30 items · Approximately 10–15 minutes · Use fictional test details only.</div>
+<div class="notice"><strong>Research instrument — expert review</strong><br>30 items · Approximately 10–15 minutes · RP1 review and rehearsal only. Use the same code as PAKT. Do not enter actual student data.</div>
 <div class="fields">
-<label class="field">Participant code<input id="participant" type="text" placeholder="TEST003" maxlength="40"></label>
+<label class="field">Participant code<input id="participant" type="text" placeholder="TESTING1 or 001" maxlength="40"></label>
 <label class="field">Class<input id="studentClass" type="text" placeholder="Expert Review" maxlength="40"></label>
 </div>
+<label class="field" for="assessmentPhase">Assessment stage</label>
+<select id="assessmentPhase" style="width:100%;padding:12px;border:1px solid #b9c8c3;border-radius:10px;font:inherit;margin:8px 0 18px">
+  <option value="PRE">Pre-test / before intervention</option>
+  <option value="POST">Post-test / after intervention</option>
+</select>
 <p class="caption">Choose a confidence rating from 0 to 100. Please respond honestly based on your current ability.</p>
 <p id="startError" class="error" role="alert"></p>
 <button id="start">Begin questionnaire</button>
@@ -101,7 +106,19 @@ const sections = [
 "Solve a rational equation while respecting restrictions on the denominator."
 ]]
 ];
+function demoIdentity(code) {
+  if (/^EXPERT00[1-3]$/.test(code) || code === "SUPERVISOR") return "REVIEW";
+  if (/^TESTING[1-3]$/.test(code)) return "TEST";
+  if (/^\d{3}$/.test(code) && +code >= 1 && +code <= 60) return "REHEARSAL";
+  return "";
+}
+function defaultClass(code) {
+  const kind=demoIdentity(code);
+  return kind==="REVIEW" ? "Expert Review" : kind==="TEST" ? "Testing" : +code<=30 ? "Experimental Rehearsal" : "Control Rehearsal";
+}
+
 const $ = id => document.getElementById(id);
+let selectedPhase="PRE";
 let page=0, ratings=Array(30).fill(null), participant="", studentClass="", startTime=0, sending=false, lastPayload=null;
 function progress(){
  const n=ratings.filter(r=>r!==null).length;
@@ -137,9 +154,14 @@ function render(){
 $("start").onclick=()=>{
  participant=$("participant").value.trim().toUpperCase();
  studentClass=$("studentClass").value.trim();
- if(!/^TEST[A-Z0-9-]{1,36}$/.test(participant)||! /^[A-Za-z0-9][A-Za-z0-9 .-]{0,39}$/.test(studentClass)){
-  $("startError").textContent="Enter a fictional TEST code and a class or Expert Review.";return;
+ if(!demoIdentity(participant)){
+  $("startError").textContent="Use EXPERT001–EXPERT003, SUPERVISOR, TESTING1–TESTING3 or rehearsal code 001–060.";return;
  }
+ studentClass=studentClass||defaultClass(participant);
+ if(!/^[A-Za-z0-9][A-Za-z0-9 .-]{0,39}$/.test(studentClass)){
+  $("startError").textContent="Enter a valid fictional class or review label.";return;
+ }
+ selectedPhase=$("assessmentPhase").value;
  startTime=Date.now();$("welcome").classList.add("hidden");$("survey").classList.remove("hidden");render();
 };
 $("back").onclick=()=>{if(page>0){page--;render();}};
@@ -148,7 +170,7 @@ $("next").onclick=()=>{
  if(page<5){page++;render();return;}
  if(ratings.includes(null)){$("error").textContent="Please complete every item.";return;}
  if(!confirm("Submit your questionnaire?"))return;
- lastPayload={participant,studentClass,ratings:ratings.slice(),duration:Math.max(0,Math.round((Date.now()-startTime)/1000))};
+ lastPayload={participant,studentClass,phase:selectedPhase,action:"submit",ratings:ratings.slice(),duration:Math.max(0,Math.min(86400,Math.round((Date.now()-startTime)/1000)))};
  $("survey").classList.add("hidden");$("done").classList.remove("hidden");
  if(!ENDPOINT){$("doneText").textContent="Review preview completed. No responses have been sent. The test database will be connected separately.";window.scrollTo(0,0);return;}
  send();
